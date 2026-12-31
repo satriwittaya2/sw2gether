@@ -1091,15 +1091,26 @@ document.addEventListener('submit', async e => {
 <script>
 /* v12: หน้าแรกโมเดิร์น — ข้อความยินดีต้อนรับ วัน-เวลาสด, ช่องพิมพ์ชื่อแบบ dropdown, ผู้ดูแลระบบเป็นลิงก์เล็ก */
 const v12Item = u => `<button type="button" data-v11-user="${esc(u.email)}" data-q="${esc(v11Name(u) + ' ' + (u.subject_group || '') + ' ' + (V6_ROLE_NAME[u.role] || ''))}" class="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition hover:bg-rose-50"><span class="shrink-0">${v9Avatar(u, 'h-9 w-9 text-sm text-red-900 bg-rose-100 ring-0')}</span><span class="min-w-0"><b class="block truncate text-sm text-slate-800">${esc(v11Name(u))}</b><span class="block truncate text-xs text-slate-500">${esc(u.subject_group || '-')} · ${esc(V6_ROLE_NAME[u.role] || '')}</span></span></button>`;
+// รายชื่อจริงมาจาก Google Sheet ผ่านเซิร์ฟเวอร์ (โหมดทดลองใช้รายชื่อในเครื่อง)
+let v12Remote = null, v12Error = '';
+const v12Users = () => API_URL ? (v12Remote || []) : v11Roster();
+async function v12Load() {
+  if (!API_URL) return;
+  v12Error = '';
+  try { const r = await api({ action:'roster' }); if (!Array.isArray(r.users)) throw Error('เซิร์ฟเวอร์ยังเป็นเวอร์ชันเก่า'); v12Remote = r.users; }
+  catch (x) { v12Error = x.message; }
+  const dd = $('#v12Dd'); if (dd && !dd.hidden) v12Fill();
+}
 function v12Fill() {
   const q = ($('#v11Q').value || '').trim().toLowerCase();
-  const list = v11Roster().filter(u => u.role !== 'admin' && u.active !== 'no' && (!q || (v11Name(u) + ' ' + (u.subject_group || '') + ' ' + (V6_ROLE_NAME[u.role] || '')).toLowerCase().includes(q)));
+  const list = v12Users().filter(u => u.role !== 'admin' && u.active !== 'no' && (!q || (v11Name(u) + ' ' + (u.subject_group || '') + ' ' + (V6_ROLE_NAME[u.role] || '')).toLowerCase().includes(q)));
   const dd = $('#v12Dd');
-  dd.innerHTML = list.map(v12Item).join('') || '<p class="px-3 py-4 text-center text-sm text-slate-500">ไม่พบรายชื่อ</p>';
+  const none = API_URL && !v12Remote ? (v12Error ? 'โหลดรายชื่อไม่ได้: ' + v12Error : 'กำลังโหลดรายชื่อ…') : 'ไม่พบรายชื่อ';
+  dd.innerHTML = list.map(v12Item).join('') || `<p class="px-3 py-4 text-center text-sm text-slate-500">${esc(none)}</p>`;
   dd.hidden = false;
 }
 function v11Pick(email) {
-  const u = v11Roster().find(x => x.email === email); if (!u) return;
+  const u = email === 'admin' ? V11_ADMIN : v12Users().find(x => x.email === email); if (!u) return;
   pickRole = u.role; pickWork = u.head_work || '';
   const inp = $('#step2 input[name=email]'); inp.value = u.email; inp.type = 'hidden'; const lab = inp.closest('label'); if (lab) lab.hidden = true;
   $('#v12Pick').hidden = true; $('#v12Admin').hidden = true; $('#step2').hidden = false;
@@ -1137,6 +1148,7 @@ const v12Login = () => {
   tick(); setInterval(tick, 1000);
 };
 v12Login();
+v12Load();
 document.addEventListener('focusin', e => { if (e.target.id === 'v11Q') v12Fill(); });
 document.addEventListener('input', e => { if (e.target.id === 'v11Q') v12Fill(); });
 document.addEventListener('mousedown', e => { const dd = $('#v12Dd'); if (dd && !e.target.closest('#v12Pick')) dd.hidden = true; });
