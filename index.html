@@ -1373,7 +1373,7 @@ const go = (page, text, cls='text-sm font-semibold text-indigo-700') => `<button
 const card = (title, page, items, empty) => `<div class="box"><div class="mb-2 flex items-center justify-between gap-2"><h3 class="font-bold text-indigo-900">${title}</h3>${menuOn(page) ? go(page, 'ดูทั้งหมด') : ''}</div>${items.length ? `<ul class="divide-y divide-slate-100">${items.join('')}</ul>` : `<p class="py-3 text-sm text-slate-500">${empty}</p>`}</div>`;
 const row = (main, side, warn) => `<li class="flex items-start justify-between gap-3 py-2 text-sm"><span>${main}</span><span class="shrink-0 ${warn ? 'font-semibold text-red-700' : 'text-slate-500'}">${side}</span></li>`;
 const TOOLS = [
-  ['tasks','list-checks','งานที่ได้รับ','ดูและส่งงาน'], ['docs','files','คลังหนังสือ','รับ ส่ง และทะเบียน'],
+  ['tasks','list-checks','งานที่ได้รับ','ดูและส่งงาน'], ['docs','files','คลังหนังสือราชการ','รับ ส่ง และทะเบียน'],
   ['ตารางสอน','calendar-days','ตารางสอน','คาบสอนและสอนแทน'], ['PLC','users','บันทึก PLC','เก็บชั่วโมง'],
   ['นิเทศการศึกษา','eye','นิเทศการสอน','นัดหมายและผลประเมิน'], ['งานวิจัย','flask-conical','งานวิจัย','ส่งวิจัยในชั้นเรียน'],
   ['portfolio','folder-open','แฟ้มผลงาน','รวมผลงานของฉัน'], ['files','folder','ไฟล์กลาง','แบบฟอร์มและเอกสาร'],
@@ -1413,7 +1413,7 @@ home = () => data.me.role === 'teacher' ? v9Hero() + teacherHome() : prevHome();
 <script>
 /* v17: คลังหนังสือและเอกสารราชการ */
 (() => {
-const TITLE = 'คลังหนังสือและเอกสารราชการ';
+const TITLE = 'คลังหนังสือราชการ';
 const SPEED = ['ปกติ','ด่วน','ด่วนมาก','ด่วนที่สุด'], TYPES = ['หนังสือนำส่ง','บันทึกข้อความ','คำสั่ง'];
 const st = { tab:'inbox', edit:'', to:[], q:'', from:'', till:'' };
 let B = [], stamp = null;
@@ -2028,8 +2028,8 @@ function calendar() {
   const face = s => { const p = cfg.photos?.[s.email]; return p ? `<img src="${esc(p)}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover">` : `<span style="width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#ffe4e6;color:#881337;font-weight:700">${esc(String(s.name).trim().charAt(0))}</span>`; };
   const cell = (d, n) => {
     const taken = cfg.slots.filter(s => s.date === d && String(s.period) === String(n)), locked = locks().includes(d);
-    const can = d >= today && !locked && taken.length < cap && (lead || !taken.some(s => s.mine));
-    return `<td class="sv-cell ${locked ? 'no' : ''}">${taken.map(s => `<div class="sv-who ${s.mine ? 'mine' : ''}">${face(s)}<b>${esc(s.name)}</b><span>${esc(s.title || '')}</span>${s.id && s.open && (s.mine || lead) ? btn('cancel','ยกเลิก',s.id,'sv-x') : ''}</div>`).join('')}
+    const can = data.me.role !== 'deputy' && d >= today && !locked && taken.length < cap && (lead || !taken.some(s => s.mine));
+    return `<td class="sv-cell ${locked ? 'no' : ''}">${taken.map(s => `<div class="sv-who ${s.mine ? 'mine' : ''}">${face(s)}<b>${esc(s.name)}</b><span>${esc(s.title || '')}</span>${data.me.role !== 'deputy' && s.id && s.open && (s.mine || lead) ? btn('cancel','ยกเลิก',s.id,'sv-x') : ''}</div>`).join('')}
     ${can ? `<button type="button" class="sv-add" data-sv="pick" data-v="${d}" data-period="${n}">+ จอง</button>` : taken.length ? '' : `<small>${locked ? 'ล็อก' : '-'}</small>`}</td>`;
   };
   const pick = st.date && st.period && days.includes(st.date) ? `<form data-svf="book" class="box grid sm:grid-cols-2 gap-2"><b class="sm:col-span-2">จองนิเทศ ${day(st.date)} · ${esc(list[st.period-1]?.join(' ') || '')}</b><input type="hidden" name="period" value="${esc(st.period)}">
@@ -2044,6 +2044,7 @@ function calendar() {
     <tbody>${list.map((p,i) => `<tr><th>${esc(p[0])}<br><small>${esc(p[1] || '')}</small></th>${days.map(d => cell(d, i+1)).join('')}</tr>`).join('')}</tbody></table></div></div>
   ${lead ? `<details class="box"><summary class="cursor-pointer font-bold">จัดการคาบเวลาในตาราง</summary><form data-svf="cfg" data-k="periods" class="space-y-2 mt-2"><p class="text-sm">หนึ่งบรรทัดต่อหนึ่งคาบ รูปแบบ: ชื่อคาบ|เวลา</p><textarea class="in" name="v" rows="10" required>${esc(list.map(p => p.join('|')).join('\n'))}</textarea><button class="btn">บันทึกคาบเวลา</button></form></details>` : ''}`;
 }
+window.svView = () => { if (!cfg) { fetchCfg(); return '<p class="box" role="status">กำลังโหลดตารางนิเทศ…</p>'; } return calendar(); };
 let SLOT = { buddy:'คู่บัดดี้', head:'หัวหน้ากลุ่มสาระ', com:'กรรมการ' }, KEYS = Object.keys(SLOT);
 const defaultLevels = () => { const w = String(cfg?.weights || '1,1,1').split(','); return [['buddy','คู่บัดดี้'],['head','หัวหน้ากลุ่มสาระ'],['com','กรรมการ']].map(([key,name],i) => ({ key, name, weight:Number(w[i]), form:'' })); };
 const curLevels = () => rules().levels || defaultLevels();
@@ -2437,8 +2438,8 @@ dlg.addEventListener('submit', async e => {
     prevMenu();
     if (!isDeputy()) return;
     const m = [['home','house','หน้าแรก / Dashboard'], ['news','newspaper','ประกาศ / ข่าวสาร'], ['รายงาน','chart-pie','รายงานและกราฟ'],
-      ['Dashboard ทุกงาน'], ...WORK_LIST.map(x => [x[0], x[1], x[0]]),
-      ['ส่วนของฉัน'], ['docs','files','คลังหนังสือ'], ['svme','eye','ตารางนิเทศ'], ['portfolio','folder-open','Portfolio'], ['calendar','calendar-days','ปฏิทินวิชาการ']];
+      ['docs','files','คลังหนังสือราชการ'], ...WORK_LIST.filter(x => x[0] !== 'สารบรรณ').map(x => [x[0], x[1], x[0]]),
+      ['calendar','calendar-days','ปฏิทินวิชาการ'], ['portfolio','folder-open','Portfolio']];
     MENU.splice(0, MENU.length, ...m.filter(x => x.length === 1 || menuOn(x[0])));
   };
   const list = w => {
@@ -2446,7 +2447,7 @@ dlg.addEventListener('submit', async e => {
     return `<div class="box overflow-x-auto"><h3 class="mb-2 font-bold text-red-800">รายการของงาน (ดูอย่างเดียว)</h3><table class="w-full text-left text-sm"><tr><th class="p-2">วันที่</th><th>เรื่อง</th><th>ผู้รับผิดชอบ</th><th>สถานะ</th></tr>${rows.map(r => `<tr class="border-t"><td class="p-2 whitespace-nowrap">${day(r.date)}</td><td>${esc(r.title)}</td><td>${esc(who(r.target || r.owner))}</td><td>${esc(r.status)}</td></tr>`).join('') || '<tr><td class="p-2 text-slate-500" colspan="4">ยังไม่มีรายการ</td></tr>'}</table></div>`;
   };
   const prevMod = mod;
-  mod = p => isDeputy() && WORK_LIST.some(x => x[0] === p) ? `<div class="space-y-4">${v8WorkDash(p)}${list(p)}</div>` : prevMod(p);
+  mod = p => isDeputy() && WORK_LIST.some(x => x[0] === p) ? `<div class="space-y-4">${v8WorkDash(p)}${p === 'นิเทศการศึกษา' ? window.svView() : ''}${list(p)}</div>` : prevMod(p);
 })();
 </script>
 <script>
