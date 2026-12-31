@@ -39,7 +39,7 @@
 <nav id="nav" class="box !p-3 w-64 shrink-0 hidden lg:block max-lg:fixed max-lg:z-30 max-lg:inset-y-16 max-lg:left-2 max-lg:overflow-y-auto"></nav>
 <main id="view" class="flex-1 min-w-0"></main></div>
 <script>
-const API_URL = ''; // วาง Web app URL ของ Apps Script ที่ลงท้ายด้วย /exec
+const API_URL = 'https://script.google.com/macros/s/AKfycbyrZCAZKj43YxQXa0gf7cmsugEH1ubpO2lkzPBvSzBtsC5YTtPV6Z81H0XeRm5p-nNdBQ/exec'; // วาง Web app URL ของ Apps Script ที่ลงท้ายด้วย /exec
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const link = u => /^https:\/\//.test(u) ? esc(u) : '#';
