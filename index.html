@@ -66,7 +66,7 @@ const manager = () => ['admin','deputy'].includes(data.me.role);
 const opts = (o, v) => Object.entries(o).map(([k,t]) => `<option value="${esc(k)}" ${k===v?'selected':''}>${esc(t)}</option>`).join('');
 const WORKS = Object.fromEntries(['','สารบรรณ','ตารางสอน','PLC','นิเทศการศึกษา','งานวิจัย','ประกันคุณภาพ','กิจกรรมพัฒนาผู้เรียน','หัวหน้ากลุ่มสาระภาษาไทย','หัวหน้ากลุ่มสาระคณิตศาสตร์','หัวหน้ากลุ่มสาระวิทยาศาสตร์และเทคโนโลยี','หัวหน้ากลุ่มสาระสังคมศึกษา ศาสนา และวัฒนธรรม','หัวหน้ากลุ่มสาระสุขศึกษาและพลศึกษา','หัวหน้ากลุ่มสาระศิลปะ','หัวหน้ากลุ่มสาระการงานอาชีพ','หัวหน้ากลุ่มสาระภาษาต่างประเทศ'].map(w => [w, w || 'ไม่ระบุงาน']));
 const isGroupHead = u => String(u?.head_work || '').startsWith('หัวหน้ากลุ่มสาระ');
-const userForm = u => `<form class="userform grid sm:grid-cols-2 gap-2 pt-3" data-new="${u.email?'':'1'}"><input class="in" name="email" type="email" required placeholder="อีเมล" value="${esc(u.email)}" ${u.email?'readonly':''}><input class="in" name="password" type="password" minlength="8" placeholder="${u.email?'รหัสผ่านใหม่ (เว้นว่างถ้าไม่เปลี่ยน)':'รหัสผ่านเริ่มต้น'}" ${u.email?'':'required'} autocomplete="new-password">${Object.entries({prefix:'คำนำหน้า',first_name:'ชื่อ',last_name:'สกุล',position:'ตำแหน่ง',subject_group:'กลุ่มสาระฯ'}).map(([k,t]) => `<input class="in" name="${k}" placeholder="${t}" value="${esc(u[k])}">`).join('')}
+const userForm = u => `<form class="userform grid sm:grid-cols-2 gap-2 pt-3" data-new="${u.email?'':'1'}"><input class="in" name="email" type="email" required placeholder="อีเมล" value="${esc(u.email)}" ${u.email?'readonly':''}><input class="in" name="password" type="password" placeholder="${u.email?'รหัสผ่านใหม่ (เว้นว่างถ้าไม่เปลี่ยน)':'รหัสผ่านเริ่มต้น'}" ${u.email?'':'required'} autocomplete="new-password">${Object.entries({prefix:'คำนำหน้า',first_name:'ชื่อ',last_name:'สกุล',position:'ตำแหน่ง',subject_group:'กลุ่มสาระฯ'}).map(([k,t]) => `<input class="in" name="${k}" placeholder="${t}" value="${esc(u[k])}">`).join('')}
 <label>ช่วงชั้น<select class="in" name="level">${opts(LEVEL,u.level)}</select></label><label>บทบาท<select class="in" name="role">${opts(ROLE,u.role)}</select></label><label>งานที่เป็นหัวหน้า<select class="in" name="head_work">${opts(WORKS,u.head_work)}</select></label><label>ขอบเขตหัวหน้างาน<select class="in" name="head_scope">${opts(LEVEL,u.head_scope)}</select></label><label>สถานะ<select class="in" name="active">${opts({yes:'ใช้งาน',no:'ปิดใช้งาน'},u.active)}</select></label><button class="btn self-end">บันทึกบัญชี</button></form>`;
 const admin = () => `<div class="space-y-3"><details class="box"><summary class="cursor-pointer font-bold text-red-700">+ เพิ่มบัญชีใหม่</summary>${userForm({})}</details>${data.users.map(u => `<details class="box"><summary class="cursor-pointer"><b>${esc(u.first_name)} ${esc(u.last_name)}</b> <span class="text-sm rounded-full bg-rose-100 text-red-800 px-2 py-0.5">${ROLE[u.role]||''}</span> <span class="text-sm text-slate-500">${esc(u.email)}${u.active==='no'?' (ปิดใช้งาน)':''}</span></summary>${userForm(u)}</details>`).join('')}</div>`;
 const DAYS = ['จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์'];
@@ -1033,12 +1033,6 @@ $('#step2').onsubmit = async e => {
     return startDemo(u.role, u.head_work || '', u);
   }
   try { let res = await api({ action:'login', email, password });
-    if (res.mustChange) {
-      const newPassword = prompt('รหัสผ่านเริ่มต้นใช้ต่อไม่ได้ กรุณาตั้งรหัสใหม่อย่างน้อย 8 ตัวอักษร');
-      if (!newPassword) return;
-      res = await api({ action:'login', email, password, newPassword });
-      if (res.mustChange) throw Error('รหัสใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
-    }
     token = res.token; sessionStorage.setItem('t', token); await load(); } catch (x) { alert(x.message); }
 };
 $('#back').onclick = () => { $('#step2').hidden = true; $('#v11Pick').hidden = false; };
@@ -2363,6 +2357,29 @@ dlg.addEventListener('submit', async e => {
   e.preventDefault(); e.stopPropagation();
   try { await api({ action:'svDocSave', id:sf.id, form:sf.k, a:{ ...Object.fromEntries([...new FormData(e.target)]), _def:sfDef(sf.k) } }); dlg.close(); await sfOpen(sf.id); } catch (x) { alert(x.message); }
 });
+})();
+</script>
+<script>
+/* เปลี่ยนรหัสผ่านของตนเอง: ปุ่มลอยมุมขวาล่าง แสดงเมื่อเข้าระบบแล้ว */
+(() => {
+  document.body.insertAdjacentHTML('beforeend', `<button type="button" id="pwOpen" class="btn" style="position:fixed;right:16px;bottom:16px;z-index:40" hidden>เปลี่ยนรหัสผ่าน</button>
+  <dialog id="pwDlg" style="width:min(22rem,92vw);border:0;border-radius:1rem;padding:1.25rem"><form id="pwForm" class="space-y-3"><h3 class="font-bold text-red-800">เปลี่ยนรหัสผ่านของฉัน</h3>
+  <input class="in" type="password" name="old" required placeholder="รหัสผ่านเดิม" autocomplete="current-password">
+  <input class="in" type="password" name="next" required placeholder="รหัสผ่านใหม่" autocomplete="new-password">
+  <input class="in" type="password" name="again" required placeholder="รหัสผ่านใหม่อีกครั้ง" autocomplete="new-password">
+  <div class="flex justify-end gap-2"><button type="button" class="btn" id="pwClose">ยกเลิก</button><button class="btn">บันทึก</button></div></form></dialog>`);
+  const open = $('#pwOpen'), dlg = $('#pwDlg'), form = $('#pwForm'), app = $('#app');
+  const sync = () => { open.hidden = app.hidden || demo; };
+  new MutationObserver(sync).observe(app, { attributes:true, attributeFilter:['hidden'] }); sync();
+  open.onclick = () => { form.reset(); dlg.showModal(); };
+  $('#pwClose').onclick = () => dlg.close();
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); e.stopPropagation();
+    const v = Object.fromEntries(new FormData(form));
+    if (v.next !== v.again) return alert('รหัสผ่านใหม่สองช่องไม่ตรงกัน');
+    try { const r = await api({ action:'password', old:v.old, next:v.next }); if (!r.ok) throw Error('เซิร์ฟเวอร์ยังเป็นเวอร์ชันเก่า'); dlg.close(); alert('เปลี่ยนรหัสผ่านแล้ว'); }
+    catch (x) { alert(x.message); }
+  });
 })();
 </script>
 </body></html>
